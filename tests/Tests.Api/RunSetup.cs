@@ -1,3 +1,4 @@
+using Allure.Net.Commons;
 using Framework.Configuration;
 using Framework.Run;
 
@@ -5,6 +6,19 @@ using Framework.Run;
 [SetUpFixture]
 public sealed class RunSetup
 {
+    private IDisposable? run;
+
     [OneTimeSetUp]
-    public Task PrepareThePlayground() => PlaygroundRun.PrepareAsync(PlaygroundSettings.Current);
+    public async Task StartTheRun()
+    {
+        if (!RunResults.IsRetry)
+        {
+            AllureLifecycle.Instance.CleanupResultDirectory();
+        }
+
+        run = await PlaygroundRun.StartAsync(PlaygroundSettings.Current);
+    }
+
+    [OneTimeTearDown]
+    public void EndTheRun() => run?.Dispose();
 }

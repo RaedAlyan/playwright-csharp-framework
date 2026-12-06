@@ -1,10 +1,14 @@
 using System.Net;
+using Allure.NUnit;
+using Allure.NUnit.Attributes;
 using Framework.Api;
 using Framework.Configuration;
 using Framework.TestData;
 
 namespace Tests.Api.Auth;
 
+[AllureNUnit]
+[AllureFeature("Auth")]
 public class AuthApiTests
 {
     [Test]

@@ -33,4 +33,4 @@ if [ -z "$filter" ]; then
 fi
 
 echo "Retrying the failing fixtures once: $filter"
-dotnet test "$project" --no-build --filter "$filter" --logger "trx;LogFileName=attempt-2.trx" --results-directory "$results"
+TEST_RUN_IS_RETRY=1 dotnet test "$project" --no-build --filter "$filter" --logger "trx;LogFileName=attempt-2.trx" --results-directory "$results"
