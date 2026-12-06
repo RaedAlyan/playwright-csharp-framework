@@ -19,6 +19,9 @@ public sealed class PlaygroundSettings
 
     public int RequestTimeoutSeconds { get; init; } = 30;
 
+    /// <summary>How long the run setup waits for the Playground's health check before failing the run.</summary>
+    public int HealthCheckTimeoutSeconds { get; init; } = 5;
+
     private static PlaygroundSettings Load()
     {
         var configuration = new ConfigurationBuilder()

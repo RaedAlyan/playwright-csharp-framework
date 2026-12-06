@@ -20,8 +20,8 @@ public class AuthApiTests
         Assert.Multiple(() =>
         {
             Assert.That(response.Body!.Token, Is.Not.Empty);
-            Assert.That(response.Body.User.Email, Is.EqualTo("customer@test.com"));
-            Assert.That(response.Body.User.Role, Is.EqualTo("Customer"));
+            Assert.That(response.Body.User.Email, Is.EqualTo(customer.Email));
+            Assert.That(response.Body.User.Role, Is.EqualTo(customer.Role));
         });
     }
 }

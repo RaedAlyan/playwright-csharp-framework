@@ -23,7 +23,7 @@ classes = sorted({
     for test in root.iterfind(".//t:UnitTest", ns)
     if test.get("id") in failed_ids
 })
-print("|".join(f"FullyQualifiedName~{c}" for c in classes))
+print("|".join(f"FullyQualifiedName~{c}." for c in classes))
 PY
 )
 

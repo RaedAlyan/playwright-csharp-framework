@@ -7,18 +7,17 @@ namespace Framework.Run;
 /// </summary>
 public static class PlaygroundRun
 {
-    private static readonly TimeSpan healthTimeout = TimeSpan.FromSeconds(5);
-
     public static async Task PrepareAsync(PlaygroundSettings settings)
     {
-        using var http = new HttpClient { BaseAddress = settings.BaseUrl, Timeout = healthTimeout };
+        using var http = new HttpClient { BaseAddress = settings.BaseUrl, Timeout = TimeSpan.FromSeconds(settings.HealthCheckTimeoutSeconds) };
 
-        await EnsureHealthyAsync(http, settings.BaseUrl);
-        await ResetAsync(http, settings.BaseUrl);
+        await EnsureHealthyAsync(http);
+        await ResetAsync(http);
     }
 
-    private static async Task EnsureHealthyAsync(HttpClient http, Uri baseUrl)
+    private static async Task EnsureHealthyAsync(HttpClient http)
     {
+        var baseUrl = http.BaseAddress;
         HttpResponseMessage response;
         try
         {
@@ -41,8 +40,9 @@ public static class PlaygroundRun
         }
     }
 
-    private static async Task ResetAsync(HttpClient http, Uri baseUrl)
+    private static async Task ResetAsync(HttpClient http)
     {
+        var baseUrl = http.BaseAddress;
         using var response = await http.PostAsync("api/test/reset", content: null);
         if (!response.IsSuccessStatusCode)
         {

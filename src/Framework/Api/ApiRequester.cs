@@ -6,11 +6,11 @@ namespace Framework.Api;
 /// <summary>Sends requests and turns any response into an <see cref="ApiResponse{T}"/>.</summary>
 internal sealed class ApiRequester(HttpClient http)
 {
-    private static readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions webJson = new(JsonSerializerDefaults.Web);
 
     public async Task<ApiResponse<T>> PostAsync<T>(string path, object body)
     {
-        using var response = await http.PostAsJsonAsync(path, body, json);
+        using var response = await http.PostAsJsonAsync(path, body, webJson);
         return await ReadAsync<T>(response);
     }
 
@@ -20,13 +20,28 @@ internal sealed class ApiRequester(HttpClient http)
         {
             var body = response.Content.Headers.ContentLength == 0
                 ? default
-                : await response.Content.ReadFromJsonAsync<T>(json);
+                : await response.Content.ReadFromJsonAsync<T>(webJson);
             return new ApiResponse<T>(response.StatusCode, body, null);
         }
 
-        var problem = response.Content.Headers.ContentType?.MediaType is "application/problem+json" or "application/json"
-            ? await response.Content.ReadFromJsonAsync<ProblemDetails>(json)
-            : null;
-        return new ApiResponse<T>(response.StatusCode, default, problem);
+        return new ApiResponse<T>(response.StatusCode, default, await TryReadProblemAsync(response));
+    }
+
+    /// <summary>The problem details in an error response, or null when the body is missing or not JSON.</summary>
+    private static async Task<ProblemDetails?> TryReadProblemAsync(HttpResponseMessage response)
+    {
+        if (response.Content.Headers.ContentType?.MediaType is not ("application/problem+json" or "application/json"))
+        {
+            return null;
+        }
+
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<ProblemDetails>(webJson);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 }
