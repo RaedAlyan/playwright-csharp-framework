@@ -1,0 +1,45 @@
+using Bogus;
+using Framework.Api;
+
+namespace Framework.TestData;
+
+/// <summary>The email, password and name to register a user with.</summary>
+public sealed record Credentials(string Email, string Password, string FullName);
+
+/// <summary>
+/// A user registered by a single test for its own use, and used by no other test (ADR-0001). A test that
+/// changes a user's state (cart, orders, lockout) uses one of these, never a Seeded account.
+/// </summary>
+public sealed record ThrowawayUser(string Email, string Password, string FullName, string Token, User User)
+{
+    /// <summary>Registers a new, unique user through the API.</summary>
+    public static async Task<ThrowawayUser> CreateAsync(PlaygroundApiClient api)
+    {
+        var credentials = NewCredentials();
+        var response = await api.Auth.RegisterAsync(credentials.Email, credentials.Password, credentials.FullName);
+        if (response.Body is null)
+        {
+            throw new InvalidOperationException(
+                $"Could not register a Throwaway user {credentials.Email}: the API returned {(int)response.StatusCode} {response.Problem?.Title}.");
+        }
+
+        return new ThrowawayUser(credentials.Email, credentials.Password, credentials.FullName, response.Body.Token, response.Body.User);
+    }
+
+    /// <summary>
+    /// Realistic, unique registration data that the Playground accepts, not yet registered. The email carries
+    /// a GUID, so parallel tests never collide, and it is lower case, as the Playground stores it.
+    /// </summary>
+    public static Credentials NewCredentials()
+    {
+        var faker = new Faker();
+        var firstName = faker.Name.FirstName();
+        var lastName = faker.Name.LastName();
+        var email = faker.Internet.Email(firstName, lastName, "example.test", Guid.NewGuid().ToString("N")).ToLowerInvariant();
+
+        // Meets the Playground's rules: 8+ characters with upper and lower case, a digit and a special character.
+        var password = faker.Internet.Password(10) + "Aa1!";
+
+        return new Credentials(email, password, $"{firstName} {lastName}");
+    }
+}

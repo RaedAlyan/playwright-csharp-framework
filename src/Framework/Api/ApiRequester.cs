@@ -1,17 +1,36 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace Framework.Api;
 
-/// <summary>Sends requests and turns any response into an <see cref="ApiResponse{T}"/>.</summary>
-internal sealed class ApiRequester(HttpClient http)
+/// <summary>
+/// Sends requests, as a logged-in user when it has a <paramref name="token"/> and anonymously otherwise, and
+/// turns any response into an <see cref="ApiResponse{T}"/>.
+/// </summary>
+internal sealed class ApiRequester(HttpClient http, string? token)
 {
     private static readonly JsonSerializerOptions webJson = new(JsonSerializerDefaults.Web);
 
-    public async Task<ApiResponse<T>> PostAsync<T>(string path, object body)
+    public Task<ApiResponse<T>> GetAsync<T>(string path) =>
+        SendAsync<T>(new HttpRequestMessage(HttpMethod.Get, path));
+
+    public Task<ApiResponse<T>> PostAsync<T>(string path, object body) =>
+        SendAsync<T>(new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body, options: webJson) });
+
+    private async Task<ApiResponse<T>> SendAsync<T>(HttpRequestMessage request)
     {
-        using var response = await http.PostAsJsonAsync(path, body, webJson);
-        return await ReadAsync<T>(response);
+        using (request)
+        {
+            // Set per request, not on the shared HttpClient, so that clients for different users never mix tokens.
+            if (token is not null)
+            {
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+
+            using var response = await http.SendAsync(request);
+            return await ReadAsync<T>(response);
+        }
     }
 
     private static async Task<ApiResponse<T>> ReadAsync<T>(HttpResponseMessage response)
