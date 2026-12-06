@@ -67,7 +67,7 @@ jobs:
         run: scripts/test-with-retry.sh tests/Tests.Ui TestResults/ui
 
       - name: Build the Allure report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.playground.outcome == 'success' }}
         run: |
           npm install --global allure-commandline
           scripts/allure-report.sh
