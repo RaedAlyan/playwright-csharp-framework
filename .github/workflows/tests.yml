@@ -33,7 +33,11 @@ jobs:
 
       - name: Start the Playground
         # run.sh starts it in Development mode, which the /api/test/* endpoints (including Reset) need.
-        run: nohup playground/run.sh > playground.log 2>&1 &
+        # Moved out of the workspace first: inside it, the Playground's build would pick up this repo's
+        # Directory.Build.props and Directory.Packages.props.
+        run: |
+          mv playground "$RUNNER_TEMP/playground"
+          nohup "$RUNNER_TEMP/playground/run.sh" > playground.log 2>&1 &
 
       - name: Build the tests
         run: dotnet build tests/Tests.Api
