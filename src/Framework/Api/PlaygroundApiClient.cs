@@ -1,0 +1,23 @@
+using Framework.Configuration;
+
+namespace Framework.Api;
+
+/// <summary>Typed client for the Playground's REST API, grouped by area.</summary>
+public sealed class PlaygroundApiClient : IDisposable
+{
+    private readonly HttpClient http;
+
+    public PlaygroundApiClient(PlaygroundSettings settings)
+    {
+        http = new HttpClient
+        {
+            BaseAddress = settings.BaseUrl,
+            Timeout = TimeSpan.FromSeconds(settings.RequestTimeoutSeconds),
+        };
+        Auth = new AuthApi(new ApiRequester(http));
+    }
+
+    public AuthApi Auth { get; }
+
+    public void Dispose() => http.Dispose();
+}
