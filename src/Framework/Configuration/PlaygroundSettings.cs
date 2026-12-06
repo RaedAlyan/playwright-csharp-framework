@@ -22,6 +22,12 @@ public sealed class PlaygroundSettings
     /// <summary>How long the run setup waits for the Playground's health check before failing the run.</summary>
     public int HealthCheckTimeoutSeconds { get; init; } = 5;
 
+    /// <summary>The browser the UI tests run in: chromium, firefox or webkit.</summary>
+    public string Browser { get; init; } = "chromium";
+
+    /// <summary>False to watch the UI tests run in a visible browser window.</summary>
+    public bool Headless { get; init; } = true;
+
     private static PlaygroundSettings Load()
     {
         var configuration = new ConfigurationBuilder()

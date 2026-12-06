@@ -11,3 +11,6 @@ TestResults/
 .idea/
 .vscode/
 .DS_Store
+
+# Allure report
+allure-report/

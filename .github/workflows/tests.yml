@@ -6,8 +6,8 @@ on:
   pull_request:
 
 jobs:
-  api-tests:
-    name: API tests
+  tests:
+    name: API and UI tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -40,9 +40,13 @@ jobs:
           nohup "$RUNNER_TEMP/playground/run.sh" > playground.log 2>&1 &
 
       - name: Build the tests
-        run: dotnet build tests/Tests.Api
+        run: dotnet build
+
+      - name: Install Chromium for the UI tests
+        run: pwsh tests/Tests.Ui/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
 
       - name: Wait for the Playground
+        id: playground
         run: |
           for _ in $(seq 1 90); do
             curl -sf http://localhost:5080/api/health && exit 0
@@ -55,12 +59,42 @@ jobs:
       - name: Run the API tests
         run: scripts/test-with-retry.sh tests/Tests.Api TestResults/api
 
+      - name: Run the UI tests (Chromium)
+        # Also when the API tests fail, but not when the Playground never came up.
+        if: ${{ !cancelled() && steps.playground.outcome == 'success' }}
+        env:
+          PLAYGROUND__BROWSER: chromium
+        run: scripts/test-with-retry.sh tests/Tests.Ui TestResults/ui
+
+      - name: Build the Allure report
+        if: ${{ !cancelled() && steps.playground.outcome == 'success' }}
+        run: |
+          npm install --global allure-commandline
+          scripts/allure-report.sh
+
       - name: Upload test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: api-test-results
-          path: TestResults/api
+          name: test-results
+          path: TestResults
+          retention-days: 30
+
+      - name: Upload Playwright evidence of failed UI tests
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-evidence
+          path: tests/Tests.Ui/bin/Debug/net10.0/playwright-evidence
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload the Allure report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report
           retention-days: 30
 
       - name: Upload the Playground log
