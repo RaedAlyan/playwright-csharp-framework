@@ -21,8 +21,14 @@ public abstract class UiTest : PageTest
     /// <summary>Where the evidence of failed tests is kept, one folder per test.</summary>
     public static string EvidenceDirectory => Path.Combine(TestContext.CurrentContext.WorkDirectory, "playwright-evidence");
 
-    /// <summary>The Seeded account the test starts logged in as, or null to start logged out.</summary>
+    /// <summary>
+    /// The Seeded account the test starts logged in as, or null to start logged out. A test that changes a user's
+    /// state starts logged out and calls <see cref="LogInAsAsync"/> with its own Throwaway user instead.
+    /// </summary>
     protected virtual SeededAccount? StartAs => null;
+
+    /// <summary>Logs the test's browser in as <paramref name="user"/> without the login form. Call it before opening the test's first page.</summary>
+    protected Task LogInAsAsync(ThrowawayUser user) => LoginStates.LogInAsync(Page, user);
 
     public override Task<BrowserTypeLaunchOptions?> LaunchOptionsAsync() =>
         Task.FromResult<BrowserTypeLaunchOptions?>(new() { Headless = PlaygroundSettings.Current.Headless });

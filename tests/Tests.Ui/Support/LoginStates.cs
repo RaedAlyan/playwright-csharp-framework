@@ -2,13 +2,14 @@ using System.Text.Json;
 using Framework.Api;
 using Framework.Configuration;
 using Framework.TestData;
+using Microsoft.Playwright;
 
 namespace Tests.Ui.Support;
 
 /// <summary>
-/// Browser login states for the Seeded accounts, made once per run without the login form: each account
-/// logs in through the API and the result is saved as a Playwright storage state file, with the token and
-/// user in localStorage where the Test Shop keeps them.
+/// Browser logins without the login form, with the token and user in localStorage where the Test Shop keeps them.
+/// The Seeded accounts' are made once per run: each logs in through the API and the result is saved as a Playwright
+/// storage state file. A Throwaway user's is put straight into the test's own browser.
 /// </summary>
 internal static class LoginStates
 {
@@ -58,6 +59,18 @@ internal static class LoginStates
             await File.WriteAllTextAsync(path, JsonSerializer.Serialize(state));
             paths[account] = path;
         }
+    }
+
+    /// <summary>
+    /// Logs <paramref name="page"/>'s browser in as <paramref name="user"/>: opens the Test Shop once to reach its
+    /// localStorage and stores the token and user there. The next page opened starts logged in.
+    /// </summary>
+    public static async Task LogInAsync(IPage page, ThrowawayUser user)
+    {
+        await page.GotoAsync("/");
+        await page.EvaluateAsync(
+            "([tokenKey, token, userKey, user]) => { localStorage.setItem(tokenKey, token); localStorage.setItem(userKey, user); }",
+            new[] { TokenKey, user.Token, UserKey, JsonSerializer.Serialize(user.User, webJson) });
     }
 
     /// <summary>The storage state file that starts a browser logged in as <paramref name="account"/>.</summary>
