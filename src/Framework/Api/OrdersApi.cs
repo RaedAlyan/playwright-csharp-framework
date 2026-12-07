@@ -14,10 +14,9 @@ public sealed class OrdersApi
     public Task<ApiResponse<Order>> CheckOutAsync(CreateOrderRequest request) =>
         requester.PostAsync<Order>("api/orders", request);
 
-    /// <summary>The user's orders, newest first; only those with <paramref name="status"/> when one is given.</summary>
-    public Task<ApiResponse<IReadOnlyList<Order>>> ListAsync(string? status = null) =>
-        requester.GetAsync<IReadOnlyList<Order>>(
-            "api/orders" + (status is null ? "" : $"?status={Uri.EscapeDataString(status)}"));
+    /// <summary>The user's orders, newest first.</summary>
+    public Task<ApiResponse<IReadOnlyList<Order>>> ListAsync() =>
+        requester.GetAsync<IReadOnlyList<Order>>("api/orders");
 
     /// <summary>One order: 404 when it does not exist, 403 when it belongs to another user.</summary>
     public Task<ApiResponse<Order>> GetAsync(int id) => requester.GetAsync<Order>($"api/orders/{id}");

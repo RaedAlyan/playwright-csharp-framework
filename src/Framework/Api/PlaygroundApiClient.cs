@@ -43,6 +43,7 @@ public sealed class PlaygroundApiClient : IDisposable
     /// <summary>The logged-in user's cart; needs a client from <see cref="WithToken"/>.</summary>
     public CartApi Cart { get; }
 
+    /// <summary>Discount code lookup; works anonymously.</summary>
     public DiscountsApi Discounts { get; }
 
     /// <summary>The logged-in user's orders; needs a client from <see cref="WithToken"/>.</summary>

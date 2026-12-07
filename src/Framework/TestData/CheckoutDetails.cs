@@ -15,7 +15,8 @@ public static class CheckoutDetails
 
     /// <summary>
     /// A realistic shipping address for <paramref name="fullName"/>, in the United States: one of the countries the
-    /// checkout page offers. The phone fits the Playground's rule (7 to 15 digits, may start with +).
+    /// checkout page offers. The phone fits the Playground's rule: an optional + and then 7 to 15 digits or spaces
+    /// (spaces count toward the 15).
     /// </summary>
     public static ShippingInfo NewShipping(string fullName)
     {

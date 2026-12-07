@@ -6,13 +6,7 @@ namespace Tests.Ui.Pages;
 /// <summary>The checkout's second step: the payment method, and the card details when paying by card (the default).</summary>
 public sealed class PaymentStep(ILocator root)
 {
-    public ILocator Root => root;
-
     public ILocator CardMethod => root.GetByTestId("payment-method-card");
-
-    public ILocator PayPalMethod => root.GetByTestId("payment-method-paypal");
-
-    public ILocator CashMethod => root.GetByTestId("payment-method-cash");
 
     public ILocator CardHolderInput => root.GetByTestId("payment-cardHolder");
 
@@ -22,8 +16,6 @@ public sealed class PaymentStep(ILocator root)
     public ILocator CardExpiryInput => root.GetByTestId("payment-cardExpiry");
 
     public ILocator CardCvvInput => root.GetByTestId("payment-cardCvv");
-
-    public ILocator BackButton => root.GetByTestId("back-to-shipping");
 
     public ILocator ContinueButton => root.GetByTestId("continue-to-review");
 

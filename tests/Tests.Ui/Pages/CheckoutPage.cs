@@ -30,12 +30,20 @@ public sealed class CheckoutPage
 
     public OrderSummaryComponent Summary { get; }
 
-    /// <summary>The step's name in the step list ("Shipping", "Payment" or "Review"); the current one has <c>aria-current="step"</c>.</summary>
-    public ILocator StepIndicator(string stepName) => root.GetByTestId($"step-{stepName.ToLowerInvariant()}");
+    /// <summary>The step's name in the step list; the current one has <c>aria-current="step"</c>.</summary>
+    public ILocator StepIndicator(CheckoutStep step) => root.GetByTestId($"step-{step.ToString().ToLowerInvariant()}");
 
     public static async Task<CheckoutPage> OpenAsync(IPage page)
     {
         await page.GotoAsync("/checkout");
         return new CheckoutPage(page);
     }
+}
+
+/// <summary>The checkout's steps, in order.</summary>
+public enum CheckoutStep
+{
+    Shipping,
+    Payment,
+    Review,
 }

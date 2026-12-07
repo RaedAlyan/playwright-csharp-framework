@@ -11,3 +11,4 @@ The Playground's `POST /api/test/reset` wipes and re-seeds the whole shared data
 
 - No test may change a Seeded account's state (cart, orders, lockout) or rely on another test's data.
 - Tests must not assert on global totals (for example "40 products") that a parallel test could change; they filter by data they created or by seeded data no test changes.
+- One exception to the read-only seeded catalog: placing an order lowers the stock of the products in it, and a Throwaway user can only order seeded products. Tests that place orders use products seeded with plenty of stock, and no test may rely on such a product's exact stock (read the current stock instead). The Reset restores it at the start of the next run.

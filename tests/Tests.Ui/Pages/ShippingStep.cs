@@ -6,8 +6,6 @@ namespace Tests.Ui.Pages;
 /// <summary>The checkout's first step: the shipping address. The full name starts filled with the user's name.</summary>
 public sealed class ShippingStep(ILocator root)
 {
-    public ILocator Root => root;
-
     public ILocator FullNameInput => root.GetByTestId("shipping-fullName");
 
     public ILocator PhoneInput => root.GetByTestId("shipping-phone");

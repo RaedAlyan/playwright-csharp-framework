@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using Allure.NUnit.Attributes;
 using Framework.Api;
@@ -10,9 +9,10 @@ using Tests.Ui.Support;
 namespace Tests.Ui.Checkout;
 
 /// <summary>
-/// Checkout through the UI. Each test has its own Throwaway user, whose cart is filled through the API, and checks
-/// what was ordered through the orders API (ADR-0001). The products are ones with plenty of stock, so the orders
-/// placed here leave every seeded product in stock.
+/// Checkout through the UI. Each test has its own Throwaway user, whose cart is filled through the API (ADR-0001).
+/// What the Playground stored is checked through the orders API, with NUnit asserts: the page is checked with
+/// Playwright's <c>Expect</c>. Orders lower the stock of seeded products, so they only use products with plenty of
+/// stock that no test needs a set stock of (ADR-0001).
 /// </summary>
 [AllureFeature("Checkout")]
 public class CheckoutTests : UiTest
@@ -40,16 +40,16 @@ public class CheckoutTests : UiTest
         await Expect(cart.Total).ToHaveTextAsync("$54.48");
         var checkout = await cart.ProceedToCheckoutAsync();
 
-        await Expect(checkout.StepIndicator("Shipping")).ToHaveAttributeAsync("aria-current", "step");
+        await Expect(checkout.StepIndicator(CheckoutStep.Shipping)).ToHaveAttributeAsync("aria-current", "step");
         await Expect(checkout.Shipping.FullNameInput).ToHaveValueAsync(user.FullName);
         await checkout.Shipping.FillAsync(shipping);
         await checkout.Shipping.ContinueAsync();
 
-        await Expect(checkout.StepIndicator("Payment")).ToHaveAttributeAsync("aria-current", "step");
+        await Expect(checkout.StepIndicator(CheckoutStep.Payment)).ToHaveAttributeAsync("aria-current", "step");
         await checkout.Payment.FillCardAsync(card);
         await checkout.Payment.ContinueAsync();
 
-        await Expect(checkout.StepIndicator("Review")).ToHaveAttributeAsync("aria-current", "step");
+        await Expect(checkout.StepIndicator(CheckoutStep.Review)).ToHaveAttributeAsync("aria-current", "step");
         await Expect(checkout.Review.ItemLines).ToHaveTextAsync(["2 × Water Bottle — $29.98", "1 × USB-C Charger — $24.50"]);
         await Expect(checkout.Review.ShippingAddress).ToContainTextAsync(shipping.Address!);
         await Expect(checkout.Review.Payment).ToHaveTextAsync("Card ending in 4242");
@@ -58,9 +58,9 @@ public class CheckoutTests : UiTest
 
         await checkout.Review.PlaceOrderAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex(@"/orders/\d+\?placed=true$"));
-        var orderId = int.Parse(Regex.Match(Page.Url, @"/orders/(\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
+        await Expect(Page).ToHaveURLAsync(OrderDetailsPage.PlacedUrl);
         var details = new OrderDetailsPage(Page);
+        var orderId = details.OrderId;
         await Expect(details.PlacedMessage).ToHaveTextAsync($"Thank you! Your order #{orderId} has been placed.");
         await Expect(details.Header.CartCount).ToHaveTextAsync("0");
 
@@ -85,13 +85,7 @@ public class CheckoutTests : UiTest
     [Test]
     public async Task ApplyDiscount_Save10_TakesTenPercentOffAndUpdatesTotals()
     {
-        var user = await ThrowawayUser.CreateAsync(api);
-        // $32.00 + $18.00 = $50.00: free shipping, until 10% off takes it under $50.
-        await user.AddToCartAsync(api, (SeededCatalog.ElectricKettle, 1), (SeededCatalog.ResistanceBands, 1));
-        await LogInAsAsync(user);
-        var checkout = await CheckoutPage.OpenAsync(Page);
-        await Expect(checkout.Summary.Shipping).ToHaveTextAsync("Free");
-        await Expect(checkout.Summary.Total).ToHaveTextAsync("$50.00");
+        var checkout = await OpenCheckoutWithCartOfExactly50Async();
 
         await checkout.Summary.ApplyDiscountAsync("SAVE10");
 
@@ -106,11 +100,7 @@ public class CheckoutTests : UiTest
     [Test]
     public async Task ApplyDiscount_Expired_ShowsExpiredMessageAndKeepsTotals()
     {
-        var user = await ThrowawayUser.CreateAsync(api);
-        await user.AddToCartAsync(api, (SeededCatalog.ElectricKettle, 1), (SeededCatalog.ResistanceBands, 1));
-        await LogInAsAsync(user);
-        var checkout = await CheckoutPage.OpenAsync(Page);
-        await Expect(checkout.Summary.Total).ToHaveTextAsync("$50.00");
+        var checkout = await OpenCheckoutWithCartOfExactly50Async();
 
         await checkout.Summary.ApplyDiscountAsync("EXPIRED");
 
@@ -145,5 +135,20 @@ public class CheckoutTests : UiTest
         var orders = await api.WithToken(user.Token).Orders.ListAsync();
         Assert.That(orders.Body, Is.Not.Null, $"The orders could not be read: {(int)orders.StatusCode}.");
         Assert.That(orders.Body, Is.Empty, "A declined card placed an order.");
+    }
+
+    /// <summary>
+    /// Opens the checkout for a new Throwaway user whose cart is $32.00 + $18.00 = $50.00: just enough for free
+    /// shipping, so a discount takes it back under $50.
+    /// </summary>
+    private async Task<CheckoutPage> OpenCheckoutWithCartOfExactly50Async()
+    {
+        var user = await ThrowawayUser.CreateAsync(api);
+        await user.AddToCartAsync(api, (SeededCatalog.ElectricKettle, 1), (SeededCatalog.ResistanceBands, 1));
+        await LogInAsAsync(user);
+        var checkout = await CheckoutPage.OpenAsync(Page);
+        await Expect(checkout.Summary.Shipping).ToHaveTextAsync("Free");
+        await Expect(checkout.Summary.Total).ToHaveTextAsync("$50.00");
+        return checkout;
     }
 }
