@@ -57,18 +57,18 @@ public class ProductsApiTests
     public async Task List_WithPriceRange_ReturnsOnlyPricesInRangeIncludingBounds()
     {
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
-        var lowest = SeededCatalog.UsbCCharger;
-        var highest = SeededCatalog.CleanCode;
+        var atMinPrice = SeededCatalog.UsbCCharger;
+        var atMaxPrice = SeededCatalog.CleanCode;
 
         var response = await api.Products.ListAsync(
-            new ProductQuery { MinPrice = lowest.Price, MaxPrice = highest.Price, PageSize = 100 });
+            new ProductQuery { MinPrice = atMinPrice.Price, MaxPrice = atMaxPrice.Price, PageSize = 100 });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var items = response.Body!.Items;
         Assert.Multiple(() =>
         {
-            Assert.That(items.Select(p => p.Id), Does.Contain(lowest.Id).And.Contain(highest.Id));
-            Assert.That(items.Select(p => p.Price), Has.All.InRange(lowest.Price, highest.Price));
+            Assert.That(items.Select(p => p.Id), Does.Contain(atMinPrice.Id).And.Contain(atMaxPrice.Id));
+            Assert.That(items.Select(p => p.Price), Has.All.InRange(atMinPrice.Price, atMaxPrice.Price));
         });
     }
 
@@ -92,12 +92,9 @@ public class ProductsApiTests
         var response = await api.Products.ListAsync(new ProductQuery { Search = keyboard.Name });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var match = response.Body!.Items.Single(p => p.Id == keyboard.Id);
-        Assert.Multiple(() =>
-        {
-            Assert.That(match.Stock, Is.Zero);
-            Assert.That(match.InStock, Is.False);
-        });
+        Assert.That(
+            response.Body!.Items,
+            Has.One.Matches<Product>(p => p.Id == keyboard.Id && p.Stock == 0 && !p.InStock));
     }
 
     [Test]
@@ -150,19 +147,23 @@ public class ProductsApiTests
     public async Task List_WithSecondPage_ReturnsTheNextSliceOfTheList()
     {
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
+        // Two calls must see the same list, so page through a seeded category rather than the whole catalog
+        // another test may add products to (ADR-0001).
+        var books = SeededCatalog.Books.Id;
 
-        var firstTen = await api.Products.ListAsync(new ProductQuery { Sort = ProductSort.NameAsc, PageSize = 10 });
+        var firstSix = await api.Products.ListAsync(
+            new ProductQuery { CategoryId = books, Sort = ProductSort.NameAsc, PageSize = 6 });
         var secondPage = await api.Products.ListAsync(
-            new ProductQuery { Sort = ProductSort.NameAsc, Page = 2, PageSize = 5 });
+            new ProductQuery { CategoryId = books, Sort = ProductSort.NameAsc, Page = 2, PageSize = 3 });
 
         Assert.That(secondPage.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var page = secondPage.Body!;
         Assert.Multiple(() =>
         {
             Assert.That(page.Page, Is.EqualTo(2));
-            Assert.That(page.PageSize, Is.EqualTo(5));
-            Assert.That(page.TotalPages, Is.EqualTo((int)Math.Ceiling(page.TotalCount / 5.0)));
-            Assert.That(page.Items.Select(p => p.Id), Is.EqualTo(firstTen.Body!.Items.Skip(5).Select(p => p.Id)));
+            Assert.That(page.PageSize, Is.EqualTo(3));
+            Assert.That(page.TotalPages, Is.EqualTo((int)Math.Ceiling(page.TotalCount / 3.0)));
+            Assert.That(page.Items.Select(p => p.Id), Is.EqualTo(firstSix.Body!.Items.Skip(3).Select(p => p.Id)));
         });
     }
 
@@ -233,7 +234,7 @@ public class ProductsApiTests
             Assert.That(response.Body!.Id, Is.EqualTo(headphones.Id));
             Assert.That(response.Body.Name, Is.EqualTo(headphones.Name));
             Assert.That(response.Body.Price, Is.EqualTo(headphones.Price));
-            Assert.That(response.Body.CategoryName, Is.EqualTo(headphones.CategoryName));
+            Assert.That(response.Body.CategoryName, Is.EqualTo(headphones.Category.Name));
         });
     }
 
