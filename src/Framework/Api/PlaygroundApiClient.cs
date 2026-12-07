@@ -14,10 +14,14 @@ public sealed class PlaygroundApiClient : IDisposable
             BaseAddress = settings.BaseUrl,
             Timeout = TimeSpan.FromSeconds(settings.RequestTimeoutSeconds),
         };
-        Auth = new AuthApi(new ApiRequester(http));
+        var requester = new ApiRequester(http);
+        Auth = new AuthApi(requester);
+        Products = new ProductsApi(requester);
     }
 
     public AuthApi Auth { get; }
+
+    public ProductsApi Products { get; }
 
     public void Dispose() => http.Dispose();
 }

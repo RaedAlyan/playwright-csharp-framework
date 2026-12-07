@@ -8,6 +8,12 @@ internal sealed class ApiRequester(HttpClient http)
 {
     private static readonly JsonSerializerOptions webJson = new(JsonSerializerDefaults.Web);
 
+    public async Task<ApiResponse<T>> GetAsync<T>(string path)
+    {
+        using var response = await http.GetAsync(path);
+        return await ReadAsync<T>(response);
+    }
+
     public async Task<ApiResponse<T>> PostAsync<T>(string path, object body)
     {
         using var response = await http.PostAsJsonAsync(path, body, webJson);
