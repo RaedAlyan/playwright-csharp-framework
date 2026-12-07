@@ -2,11 +2,11 @@
 
 [![Tests](https://github.com/RaedAlyan/playwright-csharp-framework/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/RaedAlyan/playwright-csharp-framework/actions/workflows/tests.yml)
 
-UI and API tests in C# with Playwright and NUnit, run against the [UI & API Testing Playground](https://github.com/RaedAlyan/ui-api-testing-playground), a practice shop (the Test Shop) kept under our own control.
+UI and API tests in C# with Playwright and NUnit, run against the [UI & API Testing Playground](https://github.com/RaedAlyan/ui-api-testing-playground), a practice system kept under our own control: an online shop (the Test Shop) plus practice pages.
 
 - **API tests** call the Playground through a typed `HttpClient` client and need no browser.
 - **UI tests** use Playwright with the Page Object Model. They skip the login form by logging in through the API.
-- **Tests run in parallel.** The Playground is Reset once per run, and every test that changes data registers its own Throwaway user ([ADR-0001](docs/adr/0001-parallel-tests-with-one-reset-per-run.md)).
+- **Tests run in parallel.** The Playground is Reset once per test project's run, and every test that changes data creates its own Throwaway user ([ADR-0001](docs/adr/0001-parallel-tests-with-one-reset-per-run.md)). The API and UI projects take turns on the Playground instead of running at the same time ([ADR-0002](docs/adr/0002-test-runs-take-turns-on-the-playground.md)).
 - **A failed UI test keeps a Playwright trace, a screenshot and a video**, attached to the test in the Allure report.
 - **CI** runs everything on every pull request (UI tests in Chromium) and on every push to `main` (UI tests in Chromium, Firefox and WebKit).
 
@@ -36,7 +36,7 @@ docs/adr/                   architecture decision records
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js 20+](https://nodejs.org) (the Playground needs both)
 - [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) (`brew install powershell`), to install the Playwright browsers
-- The [Allure CLI](https://allurereport.org/docs/install/) (`brew install allure`), only for the report
+- The [Allure CLI](https://allurereport.org/docs/install/) (`brew install allure`) and Python 3, only for the report
 
 ### 2. Start the Playground
 

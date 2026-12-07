@@ -3,7 +3,7 @@ namespace Framework.Run;
 /// <summary>
 /// The results an earlier run left behind (Allure results, Playwright evidence). A run removes them
 /// before it starts, unless it is the CI retry of failing tests, whose results must sit alongside the
-/// first attempt's so that Allure can mark tests that passed only on the retry as flaky.
+/// first attempt's so that scripts/allure-report.sh can mark tests that passed only on the retry as flaky.
 /// </summary>
 public static class RunResults
 {

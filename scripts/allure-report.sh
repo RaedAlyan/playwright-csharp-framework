@@ -19,7 +19,8 @@ fi
 
 # A test that passed only on the CI retry (scripts/test-with-retry.sh) has an earlier failed result with the
 # same historyId in the same results directory. Allure shows that result under Retries but does not mark the
-# test flaky, so mark its latest result flaky here. Local runs have no retries, so this changes nothing there.
+# test flaky, so mark its latest result flaky here, in the result file itself (marking twice changes nothing).
+# Local runs have no retries, so this changes nothing there.
 python3 - "${results[@]}" <<'PY'
 import glob
 import json
@@ -28,16 +29,17 @@ import sys
 from collections import defaultdict
 
 for directory in sys.argv[1:]:
-    attempts = defaultdict(list)
+    attempts_by_history_id = defaultdict(list)
     for path in glob.glob(os.path.join(directory, "*-result.json")):
         with open(path) as file:
             result = json.load(file)
-        attempts[result["historyId"]].append((result.get("start", 0), path, result))
+        if "historyId" in result:
+            attempts_by_history_id[result["historyId"]].append((result.get("start", 0), path, result))
 
-    for runs in attempts.values():
-        runs.sort(key=lambda run: run[0])
-        _, latest_path, latest = runs[-1]
-        failed_before = any(result["status"] in ("failed", "broken") for _, _, result in runs[:-1])
+    for attempts in attempts_by_history_id.values():
+        attempts.sort(key=lambda attempt: attempt[0])
+        _, latest_path, latest = attempts[-1]
+        failed_before = any(result["status"] in ("failed", "broken") for _, _, result in attempts[:-1])
         if latest["status"] == "passed" and failed_before:
             latest["statusDetails"] = {**(latest.get("statusDetails") or {}), "flaky": True}
             with open(latest_path, "w") as file:
