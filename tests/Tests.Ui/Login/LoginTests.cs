@@ -34,7 +34,7 @@ public class LoginTests : UiTest
 
         await login.LogInAsync(user.Email, user.Password + "x");
 
-        await Expect(login.Error).ToHaveTextAsync("Invalid email or password.");
+        await Expect(login.LoginError).ToHaveTextAsync("Invalid email or password.");
         await Expect(Page).ToHaveURLAsync(new Regex("/login$"));
         await Expect(login.Header.LoginLink).ToBeVisibleAsync();
     }
@@ -47,7 +47,7 @@ public class LoginTests : UiTest
 
         await login.LogInAsync(locked.Email, locked.Password);
 
-        await Expect(login.Error).ToHaveTextAsync(
+        await Expect(login.LoginError).ToHaveTextAsync(
             "Your account is locked because of too many failed login attempts. Try again later.");
         await Expect(login.Header.LoginLink).ToBeVisibleAsync();
     }
@@ -70,7 +70,7 @@ public class LoginTests : UiTest
     {
         var login = await LoginPage.OpenAsync(Page);
 
-        await login.LogInAsync(ThrowawayUser.NewCredentials().Email, "");
+        await login.LogInAsync("nobody@example.test", "");
 
         await Expect(login.PasswordError).ToHaveTextAsync("Password is required.");
         await Expect(login.EmailError).ToBeHiddenAsync();

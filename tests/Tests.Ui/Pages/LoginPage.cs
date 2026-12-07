@@ -32,7 +32,7 @@ public sealed class LoginPage
     public ILocator LoginRequiredMessage => root.GetByTestId("login-required");
 
     /// <summary>The message shown when the Playground refuses the login, such as a wrong password or a locked account.</summary>
-    public ILocator Error => root.GetByTestId("login-error");
+    public ILocator LoginError => root.GetByTestId("login-error");
 
     public static async Task<LoginPage> OpenAsync(IPage page)
     {
