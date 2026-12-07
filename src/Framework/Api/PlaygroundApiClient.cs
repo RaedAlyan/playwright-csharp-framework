@@ -29,10 +29,13 @@ public sealed class PlaygroundApiClient : IDisposable
         this.ownsHttp = ownsHttp;
         var requester = new ApiRequester(http, token);
         Auth = new AuthApi(requester);
+        Products = new ProductsApi(requester);
         TestHelpers = new TestHelpersApi(requester);
     }
 
     public AuthApi Auth { get; }
+
+    public ProductsApi Products { get; }
 
     public TestHelpersApi TestHelpers { get; }
 
