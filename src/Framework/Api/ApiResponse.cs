@@ -15,3 +15,6 @@ public sealed record ProblemDetails(
     int? Status,
     string? Detail,
     IReadOnlyDictionary<string, string[]>? Errors);
+
+/// <summary>The body type of a call that answers with no body on success, such as a 204 No Content.</summary>
+public sealed record NoBody;
