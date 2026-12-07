@@ -241,11 +241,21 @@ public class ProductSearchTests : UiTest
     [Test]
     public async Task ClearFilters_WithFiltersApplied_EmptiesFiltersAndUrl()
     {
+        // A fake clock, so the test can move past the search box's 400 ms wait without a real wait: the filters
+        // must still be cleared once it has passed, not only straight after the click.
+        await Page.Clock.InstallAsync();
         var products = await ProductsPage.OpenAsync(Page, $"search=code&categoryId={SeededCatalog.Books.Id}&inStock=true");
         await Expect(products.SearchInput).ToHaveValueAsync("code");
 
         await products.ClearFiltersButton.ClickAsync();
+        await ExpectFiltersClearedAsync(products);
+        await Page.Clock.RunForAsync(1000);
 
+        await ExpectFiltersClearedAsync(products);
+    }
+
+    private async Task ExpectFiltersClearedAsync(ProductsPage products)
+    {
         await Expect(Page).ToHaveURLAsync(new Regex("/products$"));
         await Expect(products.SearchInput).ToHaveValueAsync("");
         await Expect(products.CategoryFilter).ToHaveValueAsync("");
