@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -18,6 +19,12 @@ internal sealed class ApiRequester(HttpClient http, string? token)
     public Task<ApiResponse<T>> PostAsync<T>(string path, object body) =>
         SendAsync<T>(new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body, options: webJson) });
 
+    public Task<ApiResponse<T>> PutAsync<T>(string path, object body) =>
+        SendAsync<T>(new HttpRequestMessage(HttpMethod.Put, path) { Content = JsonContent.Create(body, options: webJson) });
+
+    public Task<ApiResponse<NoBody>> DeleteAsync(string path) =>
+        SendAsync<NoBody>(new HttpRequestMessage(HttpMethod.Delete, path));
+
     private async Task<ApiResponse<T>> SendAsync<T>(HttpRequestMessage request)
     {
         using (request)
@@ -37,7 +44,7 @@ internal sealed class ApiRequester(HttpClient http, string? token)
     {
         if (response.IsSuccessStatusCode)
         {
-            var body = response.Content.Headers.ContentLength == 0
+            var body = response.StatusCode == HttpStatusCode.NoContent || response.Content.Headers.ContentLength == 0
                 ? default
                 : await response.Content.ReadFromJsonAsync<T>(webJson);
             return new ApiResponse<T>(response.StatusCode, body, null);

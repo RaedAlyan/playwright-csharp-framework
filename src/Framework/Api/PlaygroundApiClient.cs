@@ -30,12 +30,16 @@ public sealed class PlaygroundApiClient : IDisposable
         var requester = new ApiRequester(http, token);
         Auth = new AuthApi(requester);
         Products = new ProductsApi(requester);
+        Cart = new CartApi(requester);
         TestHelpers = new TestHelpersApi(requester);
     }
 
     public AuthApi Auth { get; }
 
     public ProductsApi Products { get; }
+
+    /// <summary>The logged-in user's cart; needs a client from <see cref="WithToken"/>.</summary>
+    public CartApi Cart { get; }
 
     public TestHelpersApi TestHelpers { get; }
 

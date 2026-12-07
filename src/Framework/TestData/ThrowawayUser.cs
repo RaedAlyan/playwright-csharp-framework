@@ -34,6 +34,24 @@ public sealed record ThrowawayUser(Credentials Credentials, string Token, User U
     }
 
     /// <summary>
+    /// Puts products in this user's cart through the API, so a test starts with the cart it needs. Throws if the
+    /// Playground refuses any of them.
+    /// </summary>
+    public async Task AddToCartAsync(PlaygroundApiClient api, params (SeededProduct Product, int Quantity)[] items)
+    {
+        var cart = api.WithToken(Token).Cart;
+        foreach (var (product, quantity) in items)
+        {
+            var response = await cart.AddItemAsync(product.Id, quantity);
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                throw new InvalidOperationException(
+                    $"Could not add {quantity} of '{product.Name}' to {Email}'s cart: the API returned {(int)response.StatusCode} {response.Problem?.Detail ?? response.Problem?.Title}.");
+            }
+        }
+    }
+
+    /// <summary>
     /// Realistic, unique registration data that the Playground accepts, not yet registered. The email carries
     /// a GUID, so parallel tests never collide, and it is lower case, as the Playground stores it.
     /// </summary>
