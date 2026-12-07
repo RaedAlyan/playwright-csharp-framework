@@ -31,6 +31,8 @@ public sealed class PlaygroundApiClient : IDisposable
         Auth = new AuthApi(requester);
         Products = new ProductsApi(requester);
         Cart = new CartApi(requester);
+        Discounts = new DiscountsApi(requester);
+        Orders = new OrdersApi(requester);
         TestHelpers = new TestHelpersApi(requester);
     }
 
@@ -40,6 +42,12 @@ public sealed class PlaygroundApiClient : IDisposable
 
     /// <summary>The logged-in user's cart; needs a client from <see cref="WithToken"/>.</summary>
     public CartApi Cart { get; }
+
+    /// <summary>Discount code lookup; works anonymously.</summary>
+    public DiscountsApi Discounts { get; }
+
+    /// <summary>The logged-in user's orders; needs a client from <see cref="WithToken"/>.</summary>
+    public OrdersApi Orders { get; }
 
     public TestHelpersApi TestHelpers { get; }
 
