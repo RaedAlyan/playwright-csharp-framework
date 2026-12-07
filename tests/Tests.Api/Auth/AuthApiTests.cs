@@ -50,7 +50,7 @@ public class AuthApiTests
 
         var response = await api.Auth.LoginAsync(locked.Email, locked.Password);
 
-        Assert.That(response.StatusCode, Is.EqualTo((HttpStatusCode)423));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Locked));
         Assert.That(response.Body, Is.Null);
     }
 
@@ -73,8 +73,8 @@ public class AuthApiTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(fifthWrong.StatusCode, Is.EqualTo((HttpStatusCode)423), "Wrong password 5 of 5");
-            Assert.That(rightPassword.StatusCode, Is.EqualTo((HttpStatusCode)423), "Right password after the lockout");
+            Assert.That(fifthWrong.StatusCode, Is.EqualTo(HttpStatusCode.Locked), "Wrong password 5 of 5");
+            Assert.That(rightPassword.StatusCode, Is.EqualTo(HttpStatusCode.Locked), "Right password after the lockout");
             Assert.That(rightPassword.Body, Is.Null);
         });
     }
