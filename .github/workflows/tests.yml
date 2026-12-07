@@ -7,9 +7,15 @@ on:
 
 jobs:
   tests:
-    name: API and UI tests
+    name: Tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # Let every browser finish, so one browser's failure doesn't hide how the others did.
+      fail-fast: false
+      matrix:
+        # PRs run the UI tests in Chromium only, to stay fast; pushes to main run them in all three browsers.
+        browser: ${{ github.event_name == 'push' && fromJSON('["chromium", "firefox", "webkit"]') || fromJSON('["chromium"]') }}
     steps:
       - name: Check out the framework
         uses: actions/checkout@v4
@@ -42,8 +48,8 @@ jobs:
       - name: Build the tests
         run: dotnet build
 
-      - name: Install Chromium for the UI tests
-        run: pwsh tests/Tests.Ui/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium
+      - name: Install ${{ matrix.browser }} for the UI tests
+        run: pwsh tests/Tests.Ui/bin/Debug/net10.0/playwright.ps1 install --with-deps ${{ matrix.browser }}
 
       - name: Wait for the Playground
         id: playground
@@ -57,13 +63,15 @@ jobs:
           exit 1
 
       - name: Run the API tests
+        # The API tests use no browser, so they run in the Chromium job only.
+        if: ${{ matrix.browser == 'chromium' }}
         run: scripts/test-with-retry.sh tests/Tests.Api TestResults/api
 
-      - name: Run the UI tests (Chromium)
+      - name: Run the UI tests (${{ matrix.browser }})
         # Also when the API tests fail, but not when the Playground never came up.
         if: ${{ !cancelled() && steps.playground.outcome == 'success' }}
         env:
-          PLAYGROUND__BROWSER: chromium
+          PLAYGROUND__BROWSER: ${{ matrix.browser }}
         run: scripts/test-with-retry.sh tests/Tests.Ui TestResults/ui
 
       - name: Build the Allure report
@@ -76,7 +84,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-${{ matrix.browser }}
           path: TestResults
           retention-days: 30
 
@@ -84,7 +92,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-evidence
+          name: playwright-evidence-${{ matrix.browser }}
           path: tests/Tests.Ui/bin/Debug/net10.0/playwright-evidence
           if-no-files-found: ignore
           retention-days: 30
@@ -93,7 +101,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: allure-report
+          name: allure-report-${{ matrix.browser }}
           path: allure-report
           retention-days: 30
 
@@ -101,6 +109,6 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playground-log
+          name: playground-log-${{ matrix.browser }}
           path: playground.log
           retention-days: 7
