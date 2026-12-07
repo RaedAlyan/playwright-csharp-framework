@@ -8,7 +8,7 @@ UI and API tests in C# with Playwright and NUnit, run against the [UI & API Test
 - **UI tests** use Playwright with the Page Object Model. They skip the login form by logging in through the API.
 - **Tests run in parallel.** The Playground is Reset once per test project's run, and every test that changes data creates its own Throwaway user ([ADR-0001](docs/adr/0001-parallel-tests-with-one-reset-per-run.md)). The API and UI projects take turns on the Playground instead of running at the same time ([ADR-0002](docs/adr/0002-test-runs-take-turns-on-the-playground.md)).
 - **A failed UI test keeps a Playwright trace, a screenshot and a video**, attached to the test in the Allure report.
-- **CI** runs everything on every pull request (UI tests in Chromium) and on every push to `main` (UI tests in Chromium, Firefox and WebKit).
+- **CI** runs everything on every pull request (UI tests in Chromium) and on every push to `main` (UI tests in Chromium, Firefox and WebKit). It can also be started by hand, with the three browsers ([When CI fails](#when-ci-fails)).
 
 The terms used here and in the code (Playground, Test Shop, Seeded account, Throwaway user, Reset) are defined in [GLOSSARY.md](GLOSSARY.md).
 
@@ -105,4 +105,25 @@ A failed UI test keeps a screenshot, a video and a Playwright trace, attached to
 pwsh tests/Tests.Ui/bin/Debug/net10.0/playwright.ps1 show-trace <path to trace.zip>
 ```
 
-In CI, every job uploads its test results, the evidence of failed UI tests and its Allure report as artifacts of the workflow run, named after the job's browser.
+### When CI fails
+
+Every CI job uploads its results as artifacts of the workflow run, named after the job's browser (`chromium`, `firefox` or `webkit`):
+
+| Artifact | What it holds |
+|---|---|
+| `test-results-<browser>` | the `.trx` test results: `attempt-1.trx`, plus `attempt-2.trx` when failing tests were retried |
+| `playwright-evidence-<browser>` | the screenshot, video and trace of each failed UI test |
+| `allure-report-<browser>` | the Allure report |
+| `playground-log-<browser>` | the Playground's own log, uploaded only when the job failed |
+
+The evidence usually shows the cause fastest. Download it with the run id from `gh run list`:
+
+```sh
+gh run download <run id> -n playwright-evidence-firefox -D /tmp/ci-evidence
+```
+
+To run CI on `main` again without a new commit, for example when a run is stuck in the queue:
+
+```sh
+gh workflow run Tests --ref main
+```
