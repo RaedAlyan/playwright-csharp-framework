@@ -7,6 +7,7 @@
     <PackageVersion Include="Allure.NUnit" Version="2.15.0" />
     <!-- Pinned above the 2.8.1 that Allure.NUnit brings: 2.8.1 always runs its Intel macOS binary, which fails on Apple Silicon without Rosetta. -->
     <PackageVersion Include="AspectInjector" Version="2.9.0" />
+    <PackageVersion Include="Bogus" Version="35.6.5" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.0" />

@@ -2,22 +2,51 @@ using Framework.Configuration;
 
 namespace Framework.Api;
 
-/// <summary>Typed client for the Playground's REST API, grouped by area.</summary>
+/// <summary>
+/// Typed client for the Playground's REST API, grouped by area. A new client is anonymous; <see cref="WithToken"/>
+/// gives one that calls the API as a logged-in user.
+/// </summary>
 public sealed class PlaygroundApiClient : IDisposable
 {
     private readonly HttpClient http;
+    private readonly bool ownsHttp;
 
     public PlaygroundApiClient(PlaygroundSettings settings)
+        : this(
+            new HttpClient
+            {
+                BaseAddress = settings.BaseUrl,
+                Timeout = TimeSpan.FromSeconds(settings.RequestTimeoutSeconds),
+            },
+            token: null,
+            ownsHttp: true)
     {
-        http = new HttpClient
-        {
-            BaseAddress = settings.BaseUrl,
-            Timeout = TimeSpan.FromSeconds(settings.RequestTimeoutSeconds),
-        };
-        Auth = new AuthApi(new ApiRequester(http));
+    }
+
+    private PlaygroundApiClient(HttpClient http, string? token, bool ownsHttp)
+    {
+        this.http = http;
+        this.ownsHttp = ownsHttp;
+        var requester = new ApiRequester(http, token);
+        Auth = new AuthApi(requester);
+        TestHelpers = new TestHelpersApi(requester);
     }
 
     public AuthApi Auth { get; }
 
-    public void Dispose() => http.Dispose();
+    public TestHelpersApi TestHelpers { get; }
+
+    /// <summary>
+    /// A client that sends <paramref name="token"/> as a Bearer token with every call. It shares this client's
+    /// connection, so it needs no disposing and stops working once this client is disposed.
+    /// </summary>
+    public PlaygroundApiClient WithToken(string token) => new(http, token, ownsHttp: false);
+
+    public void Dispose()
+    {
+        if (ownsHttp)
+        {
+            http.Dispose();
+        }
+    }
 }
