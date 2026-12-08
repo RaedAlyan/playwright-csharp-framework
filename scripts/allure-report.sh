@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Builds one Allure report from the latest results of both test projects (API and UI) into allure-report/.
+# Builds one Allure report into allure-report/, by default from the latest local results of both test projects (API and UI).
 # Needs the Allure CLI (brew install allure).
 #
-# Usage: scripts/allure-report.sh          build the report
-#        scripts/allure-report.sh open     build it and open it in the browser
+# Usage: scripts/allure-report.sh                  build the report from the local results
+#        scripts/allure-report.sh open             build it and open it in the browser
+#        scripts/allure-report.sh DIR [DIR...]     build it from these results directories (CI: one per browser and project)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 results=()
-for dir in tests/*/bin/Debug/net10.0/allure-results; do
-  [ -d "$dir" ] && results+=("$dir")
-done
+if [ $# -gt 0 ] && [ "$1" != "open" ]; then
+  results=("$@")
+else
+  for dir in tests/*/bin/Debug/net10.0/allure-results; do
+    [ -d "$dir" ] && results+=("$dir")
+  done
+fi
 
 if [ ${#results[@]} -eq 0 ]; then
   echo "No Allure results found: run dotnet test first."
