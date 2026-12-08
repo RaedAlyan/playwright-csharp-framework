@@ -125,12 +125,11 @@ public class CartApiTests
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
         await user.AddToCartAsync((SeededCatalog.CleanCode, 1), (SeededCatalog.ResistanceBands, 2));
-        var cart = user.Cart;
 
-        var response = await cart.RemoveItemAsync(SeededCatalog.CleanCode.Id);
+        var response = await user.Cart.RemoveItemAsync(SeededCatalog.CleanCode.Id);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-        var after = await cart.GetAsync();
+        var after = await user.Cart.GetAsync();
         Assert.That(after.Body?.Items, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
         {
@@ -148,12 +147,11 @@ public class CartApiTests
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
         await user.AddToCartAsync((SeededCatalog.CleanCode, 2), (SeededCatalog.ElectricKettle, 1));
-        var cart = user.Cart;
 
-        var response = await cart.EmptyAsync();
+        var response = await user.Cart.EmptyAsync();
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-        var after = await cart.GetAsync();
+        var after = await user.Cart.GetAsync();
         Assert.Multiple(() =>
         {
             Assert.That(after.Body!.Items, Is.Empty);
@@ -225,13 +223,12 @@ public class CartApiTests
         var cleanCode = SeededCatalog.CleanCode;
         await user.AddToCartAsync((cleanCode, 1));
         var stock = await CurrentStockAsync(api, cleanCode);
-        var cart = user.Cart;
 
-        var response = await cart.ChangeQuantityAsync(cleanCode.Id, quantity: stock + 1);
+        var response = await user.Cart.ChangeQuantityAsync(cleanCode.Id, quantity: stock + 1);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(response.Problem?.Detail, Does.Match($@"^Only \d+ of '{cleanCode.Name}' in stock\.$"));
-        var after = await cart.GetAsync();
+        var after = await user.Cart.GetAsync();
         Assert.That(after.Body?.Items.Single().Quantity, Is.EqualTo(1));
     }
 

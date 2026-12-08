@@ -15,11 +15,12 @@ public sealed record Credentials(string Email, string Password, string FullName)
 /// </summary>
 public sealed class ThrowawayUser
 {
-    private ThrowawayUser(Credentials credentials, string token, User user, PlaygroundApiClient loggedIn)
+    private ThrowawayUser(Credentials credentials, AuthResponse registration, PlaygroundApiClient api)
     {
         Credentials = credentials;
-        Token = token;
-        User = user;
+        Token = registration.Token;
+        User = registration.User;
+        var loggedIn = api.WithToken(Token);
         Cart = loggedIn.Cart;
         Orders = loggedIn.Orders;
     }
@@ -54,7 +55,7 @@ public sealed class ThrowawayUser
                 $"Could not register a Throwaway user {credentials.Email}: the API returned {(int)response.StatusCode} {response.Problem?.Title}.");
         }
 
-        return new ThrowawayUser(credentials, response.Body.Token, response.Body.User, api.WithToken(response.Body.Token));
+        return new ThrowawayUser(credentials, response.Body, api);
     }
 
     /// <summary>
