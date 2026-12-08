@@ -9,17 +9,41 @@ public sealed record Credentials(string Email, string Password, string FullName)
 
 /// <summary>
 /// A user registered by a single test for its own use, and used by no other test (ADR-0001). A test that
-/// changes a user's state (cart, orders, lockout) uses one of these, never a Seeded account.
+/// changes a user's state (cart, orders, lockout) uses one of these, never a Seeded account. It comes logged in:
+/// <see cref="Cart"/> and <see cref="Orders"/> call the API as this user, through the client it was created with,
+/// so they stop working once that client is disposed.
 /// </summary>
-public sealed record ThrowawayUser(Credentials Credentials, string Token, User User)
+public sealed class ThrowawayUser
 {
+    private ThrowawayUser(Credentials credentials, string token, User user, PlaygroundApiClient loggedIn)
+    {
+        Credentials = credentials;
+        Token = token;
+        User = user;
+        Cart = loggedIn.Cart;
+        Orders = loggedIn.Orders;
+    }
+
+    public Credentials Credentials { get; }
+
+    /// <summary>The user's login token, for a test of the token itself or a browser login.</summary>
+    public string Token { get; }
+
+    public User User { get; }
+
     public string Email => Credentials.Email;
 
     public string Password => Credentials.Password;
 
     public string FullName => Credentials.FullName;
 
-    /// <summary>Registers a new, unique user through the API.</summary>
+    /// <summary>This user's cart.</summary>
+    public CartApi Cart { get; }
+
+    /// <summary>This user's orders.</summary>
+    public OrdersApi Orders { get; }
+
+    /// <summary>Registers a new, unique user through <paramref name="api"/>, which the user then calls the API with.</summary>
     public static async Task<ThrowawayUser> CreateAsync(PlaygroundApiClient api)
     {
         var credentials = NewCredentials();
@@ -30,19 +54,18 @@ public sealed record ThrowawayUser(Credentials Credentials, string Token, User U
                 $"Could not register a Throwaway user {credentials.Email}: the API returned {(int)response.StatusCode} {response.Problem?.Title}.");
         }
 
-        return new ThrowawayUser(credentials, response.Body.Token, response.Body.User);
+        return new ThrowawayUser(credentials, response.Body.Token, response.Body.User, api.WithToken(response.Body.Token));
     }
 
     /// <summary>
-    /// Puts products in this user's cart through the API, so a test starts with the cart it needs. Throws if the
-    /// Playground refuses any of them.
+    /// Puts products in this user's cart, so a test starts with the cart it needs. Throws if the Playground refuses
+    /// any of them.
     /// </summary>
-    public async Task AddToCartAsync(PlaygroundApiClient api, params (SeededProduct Product, int Quantity)[] items)
+    public async Task AddToCartAsync(params (SeededProduct Product, int Quantity)[] items)
     {
-        var cart = api.WithToken(Token).Cart;
         foreach (var (product, quantity) in items)
         {
-            var response = await cart.AddItemAsync(product.Id, quantity);
+            var response = await Cart.AddItemAsync(product.Id, quantity);
             if (response.StatusCode != HttpStatusCode.OK)
             {
                 throw new InvalidOperationException(

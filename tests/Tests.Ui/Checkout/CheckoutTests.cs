@@ -30,7 +30,7 @@ public class CheckoutTests : UiTest
     {
         var user = await ThrowawayUser.CreateAsync(api);
         // $14.99 × 2 + $24.50 = $54.48: free shipping.
-        await user.AddToCartAsync(api, (SeededCatalog.WaterBottle, 2), (SeededCatalog.UsbCCharger, 1));
+        await user.AddToCartAsync((SeededCatalog.WaterBottle, 2), (SeededCatalog.UsbCCharger, 1));
         var shipping = CheckoutDetails.NewShipping(user.FullName);
         var card = CheckoutDetails.WorkingCard(user.FullName);
         await LogInAsAsync(user);
@@ -64,7 +64,7 @@ public class CheckoutTests : UiTest
         await Expect(details.PlacedMessage).ToHaveTextAsync($"Thank you! Your order #{orderId} has been placed.");
         await Expect(details.Header.CartCount).ToHaveTextAsync("0");
 
-        var order = await api.WithToken(user.Token).Orders.GetAsync(orderId);
+        var order = await user.Orders.GetAsync(orderId);
         Assert.That(order.Body, Is.Not.Null, $"Order {orderId} could not be read: {(int)order.StatusCode}.");
         Assert.Multiple(() =>
         {
@@ -115,7 +115,7 @@ public class CheckoutTests : UiTest
     public async Task PlaceOrder_WithDeclinedCard_ShowsPaymentErrorAndPlacesNoOrder()
     {
         var user = await ThrowawayUser.CreateAsync(api);
-        await user.AddToCartAsync(api, (SeededCatalog.WaterBottle, 1));
+        await user.AddToCartAsync((SeededCatalog.WaterBottle, 1));
         await LogInAsAsync(user);
         var checkout = await CheckoutPage.OpenAsync(Page);
         await checkout.Shipping.FillAsync(CheckoutDetails.NewShipping(user.FullName));
@@ -132,7 +132,7 @@ public class CheckoutTests : UiTest
         await Expect(checkout.Header.CartCount).ToHaveTextAsync("1");
 
         // The error is on screen, so the Playground has already answered the order request.
-        var orders = await api.WithToken(user.Token).Orders.ListAsync();
+        var orders = await user.Orders.ListAsync();
         Assert.That(orders.Body, Is.Not.Null, $"The orders could not be read: {(int)orders.StatusCode}.");
         Assert.That(orders.Body, Is.Empty, "A declined card placed an order.");
     }
@@ -144,7 +144,7 @@ public class CheckoutTests : UiTest
     private async Task<CheckoutPage> OpenCheckoutWithCartOfExactly50Async()
     {
         var user = await ThrowawayUser.CreateAsync(api);
-        await user.AddToCartAsync(api, (SeededCatalog.ElectricKettle, 1), (SeededCatalog.ResistanceBands, 1));
+        await user.AddToCartAsync((SeededCatalog.ElectricKettle, 1), (SeededCatalog.ResistanceBands, 1));
         await LogInAsAsync(user);
         var checkout = await CheckoutPage.OpenAsync(Page);
         await Expect(checkout.Summary.Shipping).ToHaveTextAsync("Free");

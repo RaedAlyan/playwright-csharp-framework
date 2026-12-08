@@ -18,7 +18,7 @@ public class CartApiTests
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
 
-        var response = await api.WithToken(user.Token).Cart.GetAsync();
+        var response = await user.Cart.GetAsync();
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Body, Is.Not.Null);
@@ -39,7 +39,7 @@ public class CartApiTests
         var user = await ThrowawayUser.CreateAsync(api);
         var cleanCode = SeededCatalog.CleanCode;
 
-        var response = await api.WithToken(user.Token).Cart.AddItemAsync(cleanCode.Id, quantity: 1);
+        var response = await user.Cart.AddItemAsync(cleanCode.Id, quantity: 1);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Body?.Items, Has.Count.EqualTo(1));
@@ -63,9 +63,9 @@ public class CartApiTests
     {
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
-        await user.AddToCartAsync(api, (SeededCatalog.BuildingBlocks, 1));
+        await user.AddToCartAsync((SeededCatalog.BuildingBlocks, 1));
 
-        var response = await api.WithToken(user.Token).Cart.GetAsync();
+        var response = await user.Cart.GetAsync();
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.Multiple(() =>
@@ -81,9 +81,9 @@ public class CartApiTests
     {
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
-        await user.AddToCartAsync(api, (SeededCatalog.ElectricKettle, 1), (SeededCatalog.ResistanceBands, 1));
+        await user.AddToCartAsync((SeededCatalog.ElectricKettle, 1), (SeededCatalog.ResistanceBands, 1));
 
-        var response = await api.WithToken(user.Token).Cart.GetAsync();
+        var response = await user.Cart.GetAsync();
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.Multiple(() =>
@@ -102,9 +102,9 @@ public class CartApiTests
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
         var cleanCode = SeededCatalog.CleanCode;
-        await user.AddToCartAsync(api, (cleanCode, 1));
+        await user.AddToCartAsync((cleanCode, 1));
 
-        var response = await api.WithToken(user.Token).Cart.ChangeQuantityAsync(cleanCode.Id, quantity: 3);
+        var response = await user.Cart.ChangeQuantityAsync(cleanCode.Id, quantity: 3);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(response.Body?.Items, Has.Count.EqualTo(1));
@@ -124,8 +124,8 @@ public class CartApiTests
     {
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
-        await user.AddToCartAsync(api, (SeededCatalog.CleanCode, 1), (SeededCatalog.ResistanceBands, 2));
-        var cart = api.WithToken(user.Token).Cart;
+        await user.AddToCartAsync((SeededCatalog.CleanCode, 1), (SeededCatalog.ResistanceBands, 2));
+        var cart = user.Cart;
 
         var response = await cart.RemoveItemAsync(SeededCatalog.CleanCode.Id);
 
@@ -147,8 +147,8 @@ public class CartApiTests
     {
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
-        await user.AddToCartAsync(api, (SeededCatalog.CleanCode, 2), (SeededCatalog.ElectricKettle, 1));
-        var cart = api.WithToken(user.Token).Cart;
+        await user.AddToCartAsync((SeededCatalog.CleanCode, 2), (SeededCatalog.ElectricKettle, 1));
+        var cart = user.Cart;
 
         var response = await cart.EmptyAsync();
 
@@ -170,9 +170,9 @@ public class CartApiTests
         var waterBottle = SeededCatalog.WaterBottle;
         // The Playground checks stock before the 99 limit, so this needs at least 100 in stock.
         Assert.That(await CurrentStockAsync(api, waterBottle), Is.GreaterThanOrEqualTo(100), $"Too few '{waterBottle.Name}' left to reach the 99 limit.");
-        await user.AddToCartAsync(api, (waterBottle, 99));
+        await user.AddToCartAsync((waterBottle, 99));
 
-        var response = await api.WithToken(user.Token).Cart.AddItemAsync(waterBottle.Id, quantity: 1);
+        var response = await user.Cart.AddItemAsync(waterBottle.Id, quantity: 1);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(response.Problem?.Detail, Is.EqualTo("You can buy at most 99 of one product."));
@@ -184,7 +184,7 @@ public class CartApiTests
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
 
-        var response = await api.WithToken(user.Token).Cart.AddItemAsync(SeededCatalog.WaterBottle.Id, quantity: 100);
+        var response = await user.Cart.AddItemAsync(SeededCatalog.WaterBottle.Id, quantity: 100);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That(response.Problem?.Errors?["quantity"], Is.EqualTo(new[] { "Quantity must be between 1 and 99." }));
@@ -198,7 +198,7 @@ public class CartApiTests
         var cleanCode = SeededCatalog.CleanCode;
         var stock = await CurrentStockAsync(api, cleanCode);
 
-        var response = await api.WithToken(user.Token).Cart.AddItemAsync(cleanCode.Id, quantity: stock + 1);
+        var response = await user.Cart.AddItemAsync(cleanCode.Id, quantity: stock + 1);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(response.Problem?.Detail, Does.Match($@"^Only \d+ of '{cleanCode.Name}' in stock\.$"));
@@ -211,7 +211,7 @@ public class CartApiTests
         var user = await ThrowawayUser.CreateAsync(api);
         var keyboard = SeededCatalog.MechanicalKeyboard;
 
-        var response = await api.WithToken(user.Token).Cart.AddItemAsync(keyboard.Id, quantity: 1);
+        var response = await user.Cart.AddItemAsync(keyboard.Id, quantity: 1);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(response.Problem?.Detail, Is.EqualTo($"'{keyboard.Name}' is out of stock."));
@@ -223,9 +223,9 @@ public class CartApiTests
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
         var cleanCode = SeededCatalog.CleanCode;
-        await user.AddToCartAsync(api, (cleanCode, 1));
+        await user.AddToCartAsync((cleanCode, 1));
         var stock = await CurrentStockAsync(api, cleanCode);
-        var cart = api.WithToken(user.Token).Cart;
+        var cart = user.Cart;
 
         var response = await cart.ChangeQuantityAsync(cleanCode.Id, quantity: stock + 1);
 
@@ -241,7 +241,7 @@ public class CartApiTests
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
 
-        var response = await api.WithToken(user.Token).Cart.AddItemAsync(productId: 999_999, quantity: 1);
+        var response = await user.Cart.AddItemAsync(productId: 999_999, quantity: 1);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         Assert.That(response.Problem?.Detail, Is.EqualTo("Product 999999 was not found."));
@@ -253,7 +253,7 @@ public class CartApiTests
         using var api = new PlaygroundApiClient(PlaygroundSettings.Current);
         var user = await ThrowawayUser.CreateAsync(api);
 
-        var response = await api.WithToken(user.Token).Cart.RemoveItemAsync(SeededCatalog.CleanCode.Id);
+        var response = await user.Cart.RemoveItemAsync(SeededCatalog.CleanCode.Id);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
