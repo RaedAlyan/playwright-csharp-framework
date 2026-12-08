@@ -16,7 +16,7 @@ jobs:
       # Let every browser finish, so one browser's failure doesn't hide how the others did.
       fail-fast: false
       matrix:
-        # Every run, pull requests included, runs the UI tests in all three browsers, so a failure in one browser shows up before the merge.
+        # Every run, pull requests included, tests the UI in all three browsers, so a failure in one browser shows up before the merge.
         browser: [chromium, firefox, webkit]
     steps:
       - name: Check out the framework
