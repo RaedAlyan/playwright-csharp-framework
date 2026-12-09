@@ -42,6 +42,15 @@ public abstract class UiTest : PageTest
         return options;
     }
 
+    /// <summary>
+    /// Names the browser in the test's Allure result. The parameter is part of the result's history id, so in the
+    /// report that combines every browser's results each UI test shows once per browser instead of as retries of one test.
+    /// </summary>
+    [SetUp]
+    public void NameTheBrowser() =>
+        // A Parameter, not (name, value): that overload stores the value JSON-encoded, and the report would show "chromium" in quotes.
+        AllureApi.AddTestParameter(new Parameter { name = "browser", value = PlaygroundSettings.Current.Browser });
+
     [SetUp]
     public Task StartTracing() =>
         Context.Tracing.StartAsync(new() { Title = TestContext.CurrentContext.Test.FullName, Screenshots = true, Snapshots = true });

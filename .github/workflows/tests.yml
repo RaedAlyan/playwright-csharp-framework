@@ -76,11 +76,17 @@ jobs:
           PLAYGROUND__BROWSER: ${{ matrix.browser }}
         run: scripts/test-with-retry.sh tests/Tests.Ui TestResults/ui
 
-      - name: Build the Allure report
+      - name: Collect the Allure results
+        # One folder per test project, for the report job to combine with the other browsers' results.
         if: ${{ !cancelled() && steps.playground.outcome == 'success' }}
         run: |
-          npm install --global allure-commandline
-          scripts/allure-report.sh
+          for project in Api Ui; do
+            results="tests/Tests.$project/bin/Debug/net10.0/allure-results"
+            if [ -d "$results" ]; then
+              mkdir -p "allure-results/$project"
+              cp -R "$results/." "allure-results/$project"
+            fi
+          done
 
       - name: Upload test results
         if: ${{ !cancelled() }}
@@ -99,12 +105,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-      - name: Upload the Allure report
+      - name: Upload the Allure results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: allure-report-${{ matrix.browser }}
-          path: allure-report
+          name: allure-results-${{ matrix.browser }}
+          path: allure-results
+          if-no-files-found: ignore
           retention-days: 30
 
       - name: Upload the Playground log
@@ -114,3 +121,99 @@ jobs:
           name: playground-log-${{ matrix.browser }}
           path: playground.log
           retention-days: 7
+
+  report:
+    # One Allure report of every browser's results; where it goes is in the README's "Reports and evidence".
+    name: Allure report
+    needs: tests
+    # Also when tests failed: a red run's report is the one most worth reading.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Set up Pages reads the published report's address.
+      pages: read
+    outputs:
+      publish: ${{ steps.publish.outputs.publish }}
+    steps:
+      - name: Decide whether to publish
+        # The one place that decides it: runs on main publish to Pages, pass or fail; other runs upload the report.
+        id: publish
+        run: |
+          publish=${{ github.ref == 'refs/heads/main' }}
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "PUBLISH=$publish" >> "$GITHUB_ENV"
+
+      - name: Check out the framework
+        uses: actions/checkout@v4
+
+      - name: Download every browser's Allure results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: results
+
+      - name: Set up Pages
+        id: pages
+        if: ${{ env.PUBLISH == 'true' }}
+        uses: actions/configure-pages@v5
+
+      - name: Add the history and the link to this run
+        # The trend and each test's history come from the published report. With no report published yet, or when the
+        # download fails, this report starts a new history.
+        env:
+          REPORT_URL: ${{ steps.pages.outputs.base_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          mkdir -p results/extras/history
+          if [ -n "$REPORT_URL" ]; then
+            for file in history.json history-trend.json duration-trend.json categories-trend.json retry-trend.json; do
+              curl -sfL "$REPORT_URL/history/$file" -o "results/extras/history/$file" || rm -f "results/extras/history/$file"
+            done
+          fi
+          echo "History files: $(ls results/extras/history | wc -l)"
+          jq -n --arg runUrl "$RUN_URL" --arg reportUrl "$REPORT_URL" --argjson runNumber "$RUN_NUMBER" \
+            '{name: "GitHub Actions", type: "github", buildOrder: $runNumber, buildName: "Tests #\($runNumber)",
+              buildUrl: $runUrl, reportUrl: $reportUrl, reportName: "Allure report"}' > results/extras/executor.json
+
+      - name: Build the Allure report
+        run: |
+          npm install --global allure-commandline
+          scripts/allure-report.sh results/allure-results-*/* results/extras
+
+      - name: Upload the Allure report
+        if: ${{ env.PUBLISH != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report
+          retention-days: 30
+
+      - name: Upload the report for Pages
+        if: ${{ env.PUBLISH == 'true' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+  publish:
+    name: Publish the Allure report
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' && needs.report.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One deploy at a time; a newer run waits rather than cancelling the one in progress.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

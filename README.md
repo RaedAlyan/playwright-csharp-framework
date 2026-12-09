@@ -9,6 +9,7 @@ UI and API tests in C# with Playwright and NUnit, run against the [UI & API Test
 - **Tests run in parallel.** The Playground is Reset once per test project's run, and every test that changes data creates its own Throwaway user ([ADR-0001](docs/adr/0001-parallel-tests-with-one-reset-per-run.md)). The API and UI projects take turns on the Playground instead of running at the same time ([ADR-0002](docs/adr/0002-test-runs-take-turns-on-the-playground.md)).
 - **A failed UI test keeps a Playwright trace, a screenshot and a video**, attached to the test in the Allure report.
 - **CI** runs everything on every pull request and every push to `main`, with the UI tests in Chromium, Firefox and WebKit. It can also be started by hand ([When CI fails](#when-ci-fails)).
+- **The [Allure report](https://raedalyan.github.io/playwright-csharp-framework/) of the latest run on `main`** is on GitHub Pages ([Reports and evidence](#reports-and-evidence)).
 
 The terms used here and in the code (Playground, Test Shop, Seeded account, Throwaway user, Reset) are defined in [GLOSSARY.md](GLOSSARY.md).
 
@@ -97,7 +98,9 @@ After a run, build the Allure report for both test projects and open it:
 scripts/allure-report.sh open
 ```
 
-Tests are grouped by feature. A test that failed and then passed on the CI retry is marked as flaky.
+Tests are grouped by feature, and each UI test shows its browser as a parameter. A test that failed and then passed on the CI retry is marked as flaky.
+
+CI builds one report from every browser's results, with the trend of past runs and a link to the CI run that built it. Runs on `main` publish it to [GitHub Pages](https://raedalyan.github.io/playwright-csharp-framework/), pass or fail; pull requests upload it as the `allure-report` artifact.
 
 A failed UI test keeps a screenshot, a video and a Playwright trace, attached to the test in Allure and saved in `tests/Tests.Ui/bin/Debug/net10.0/playwright-evidence/<test>/`. Open a trace with:
 
@@ -107,14 +110,16 @@ pwsh tests/Tests.Ui/bin/Debug/net10.0/playwright.ps1 show-trace <path to trace.z
 
 ### When CI fails
 
-Every CI job uploads its results as artifacts of the workflow run, named after the job's browser (`chromium`, `firefox` or `webkit`):
+Every browser job uploads its results as artifacts of the workflow run, named after the job's browser (`chromium`, `firefox` or `webkit`):
 
 | Artifact | What it holds |
 |---|---|
 | `test-results-<browser>` | the `.trx` test results: `attempt-1.trx`, plus `attempt-2.trx` when failing tests were retried |
 | `playwright-evidence-<browser>` | the screenshot, video and trace of each failed UI test |
-| `allure-report-<browser>` | the Allure report |
+| `allure-results-<browser>` | the raw Allure results, which the report job combines into one report |
 | `playground-log-<browser>` | the Playground's own log, uploaded only when the job failed |
+
+The report job then combines them into one Allure report ([Reports and evidence](#reports-and-evidence)).
 
 The evidence usually shows the cause fastest. Download it with the run id from `gh run list`:
 
