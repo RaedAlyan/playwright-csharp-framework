@@ -123,8 +123,7 @@ jobs:
           retention-days: 7
 
   report:
-    # One Allure report of every browser's results. Runs on main publish it to GitHub Pages, pass or fail;
-    # pull requests upload it as the allure-report artifact instead.
+    # One Allure report of every browser's results; where it goes is in the README's "Reports and evidence".
     name: Allure report
     needs: tests
     # Also when tests failed: a red run's report is the one most worth reading.
@@ -135,9 +134,17 @@ jobs:
       contents: read
       # Set up Pages reads the published report's address.
       pages: read
-    env:
-      PUBLISH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    outputs:
+      publish: ${{ steps.publish.outputs.publish }}
     steps:
+      - name: Decide whether to publish
+        # The one place that decides it: runs on main publish to Pages, pass or fail; other runs upload the report.
+        id: publish
+        run: |
+          publish=${{ github.ref == 'refs/heads/main' }}
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "PUBLISH=$publish" >> "$GITHUB_ENV"
+
       - name: Check out the framework
         uses: actions/checkout@v4
 
@@ -193,8 +200,9 @@ jobs:
   publish:
     name: Publish the Allure report
     needs: report
-    if: ${{ !cancelled() && needs.report.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    if: ${{ !cancelled() && needs.report.result == 'success' && needs.report.outputs.publish == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
